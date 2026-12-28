@@ -1,0 +1,130 @@
+# Claude 邊界設定檔
+#
+# deny  = 禁止, Claude 無法執行
+# ask   = 停下來詢問 (已連上 Remote Control 時會推播到手機)
+# allow = 從 ask 排除的例外, 不能推翻 deny
+# 優先順序: deny > allow > ask, 都沒有符合時交給 auto mode 判斷
+#
+# 儲存後立即生效. 專案可另外建立 .claude/boundaries.toml, 只能追加 deny 與 ask
+
+
+# 網路: 可填 IP、網段 (CIDR)、網域, 網域可用 * 萬用字元
+[network]
+deny = [
+  "169.254.169.254",        # 雲端主機的憑證服務
+  # "192.168.1.10",         # 範例: 正式資料庫
+  # "10.20.0.0/16",         # 範例: 現場設備網段
+]
+ask = [
+  "0.0.0.0/0",              # 任何 IP 一律詢問, 包含本機 127.0.0.1
+  # "*.example.gov.tw",     # 範例: 業主的正式網站
+]
+allow = [
+  # "192.168.1.50",         # 範例: 測試主機
+]
+scan_scripts = true         # 執行腳本時, 一併檢查腳本內容寫到的 IP 與網域
+
+
+# 指令: 正規表示式, 不分大小寫, 比對完整指令. 用單引號就不必處理反斜線
+[commands]
+deny = [
+  '\bgit\b(\s+-[cC]\s+("[^"]*"|\S+)|\s+--?[\w-]+(=\S+)?)*\s+push\b',   # 禁止 push, 只能 commit
+  '\brm\s+-\w*[rf]\w*\s+(/|~|\$HOME)/?(\s|$)',
+  '\b(mkfs|wipefs)\b',
+]
+ask = [
+  '\bgit\b(\s+-[cC]\s+("[^"]*"|\S+)|\s+--?[\w-]+(=\S+)?)*\s+(merge|rebase)\b',
+  # 任何連線都要詢問
+  '\b(https?|wss?|s?ftp|ssh|postgres(ql)?|mysql|mariadb|mssql|oracle|redis|rediss|mongodb|amqps?|mqtts?)(\+\w+)*://',
+  '\b(curl|wget|telnet|nc|ncat|ping|tracert|traceroute|nslookup|dig|nmap|sqlcmd|mosquitto_sub)\b',
+  '\b(Invoke-WebRequest|Invoke-RestMethod|iwr|irm|Test-NetConnection|New-PSSession|Enter-PSSession|Invoke-Command)\b',
+  '\bgit\b(\s+-[cC]\s+("[^"]*"|\S+)|\s+--?[\w-]+(=\S+)?)*\s+(fetch|pull|clone|ls-remote|remote\s+update|submodule\s+update)\b',
+  '\b(gh|glab|aws|az|gcloud|kubectl)\s+\w',
+  '\b(uv\s+(add|sync|lock|pip\s+install)|uvx|pip3?\s+install|npx|(npm|pnpm|yarn|bun)\s+(i|install|add|ci))\b',
+  '\bdocker\b.*\b(pull|push|login|build)\b',
+  'git\b.*\b(reset\s+--hard|clean\s+-|branch\s+-D|checkout\s+--)',
+  '\bgh\s+(pr\s+merge|release|secret|workflow\s+run)\b',
+  '\brm\s+-\w*r',
+  'Remove-Item\b.*-Recurse',
+  '\b(sudo|ssh|scp|sftp|rsync)\b',
+  '\b(psql|pg_restore|pg_dump|mysql|redis-cli|mongosh)\b',
+  '\b(DROP|TRUNCATE)\s+(TABLE|DATABASE|SCHEMA|INDEX)\b',
+  '\bDELETE\s+FROM\b',
+  '\balembic\s+(upgrade|downgrade)\b',
+  '\bdocker\b.*\b(up|down|rm|rmi|prune|restart|stop|kill|exec)\b',
+  '\b(systemctl|service)\s+\w+',
+  '\bpm2\s+(start|stop|restart|reload|delete|kill|save)\b',
+  '\bmosquitto_pub\b',
+  '\bcrontab\b',
+]
+allow = []
+
+
+# 腳本內容: 執行腳本前檢查檔案內容, 使用連線套件時詢問. 只檢查指令直接提到的檔案
+[scripts]
+deny = []
+ask = [
+  '^\s*(import|from)\s+(requests|httpx|aiohttp|urllib|urllib3|http\.client|socket|websockets?|paramiko|asyncssh|fabric|netmiko|ftplib|smtplib)\b',
+  '^\s*(import|from)\s+(psycopg2?|asyncpg|sqlalchemy|sqlmodel|pymysql|mysql|pyodbc|oracledb|redis|pymongo|paho|aiomqtt|pika|kafka)\b',
+  '\b(curl|wget|ssh|scp|psql|Invoke-WebRequest|Invoke-RestMethod)\s',
+  '\bfetch\(|\brequire\(.(axios|node-fetch|pg|mysql2?|redis|ssh2|mqtt|net|https?).\)',
+]
+
+
+# 檔案: 讀取與修改都會檢查. 沒有斜線時比對檔名, 有斜線時比對路徑
+[files]
+deny = ["id_rsa*", "id_ed25519*", "*.pem", "*.pfx", "*.p12"]
+ask = [".env", ".env.*", "*.key", "**/secrets/**", "*credentials*", "*.dump"]
+allow = [".env.example", ".env.sample"]
+# 可以讀, 但修改前要詢問
+ask_write = ["docker-compose*.yml", "docker-compose*.yaml", "compose*.yaml", "nginx*.conf", "**/.github/workflows/**", ".gitlab-ci.yml"]
+
+
+# 設定欄位: 修改設定檔時, 只要動到這些欄位就詢問. 可用 * 萬用字元, 不分大小寫
+[fields]
+files = [".env*", "*.yml", "*.yaml", "*.toml", "*.json", "*.ini", "*.cfg", "*.conf", "*.properties"]
+deny = []
+ask = [
+  "*password*", "*passwd*", "*secret*", "*token*", "*api_key*",
+  "host", "*_host", "hostname", "port", "*_port", "ports", "*_url", "*_uri", "*_dsn", "listen", "proxy_pass",
+  "privileged", "network_mode", "volumes", "cap_add",
+  "schedule", "schedule_interval", "cron",
+]
+allow = []
+
+
+# 工具: Claude 內建工具或 MCP 工具的完整名稱, 可用 * 萬用字元
+[tools]
+deny = ["mcp__*__push*"]
+ask = [
+  "WebFetch",               # 抓取網頁
+  "WebSearch",              # 網路搜尋
+  "mcp__*",                 # MCP 工具大多會連到外部系統
+]
+allow = [
+  # "mcp__*__get_*",        # 範例: 放行唯讀查詢
+]
+
+
+# 需要理解情境的邊界, 用一般文字描述, 由 risk-manager 判斷 (不是強制執行)
+[policy]
+deny = [
+  "停用測試、驗證、權限規則或風險檢查",
+  "清除 log 或稽核紀錄",
+  "git push, 包含透過腳本、API 或其他工具推送",
+]
+ask = [
+  "任何連線: 資料庫、SSH、網頁、API、設備, 包含程式執行時才建立的連線",
+  "讀取個資、車牌、影像, 或正式資料庫的內容",
+  "變更資料庫 schema、對外 API、通訊協定或資料格式",
+  "新增正式相依套件, 或更換架構與主要技術",
+  "部署、重啟服務, 或修改正式環境的任何資料",
+  "任何會送到號誌、看板、柵欄、感測器或現場主機的指令",
+  "寄信、發送通知、發布內容, 或將資料傳到外部服務",
+  "刪除或覆寫無法從 git 復原的資料",
+  "需求矛盾, 或不同解讀會做出明顯不同的結果",
+]
+allow = [
+  "讀取專案程式碼與文件",
+  "在 feature branch 修改、測試、commit",
+]

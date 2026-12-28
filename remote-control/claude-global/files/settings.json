@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "defaultMode": "auto",
+    "allow": [
+      "Read(~/.claude/boundaries.toml)",
+      "Bash(uv run pytest *)",
+      "Bash(uv run ruff *)",
+      "Bash(git switch -c *)",
+      "Bash(git add *)",
+      "Bash(git commit *)"
+    ],
+    "deny": [
+      "Read(~/.ssh/**)",
+      "Edit(~/.claude/boundaries.toml)",
+      "Edit(~/.claude/hooks/**)"
+    ]
+  }
+}
