@@ -4,6 +4,3 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .venv/
-
-# 個人邊界設定, 含公司主機 IP, 只留在本機
-remote-control/claude-global/files/boundaries.toml
