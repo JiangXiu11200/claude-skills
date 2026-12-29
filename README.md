@@ -14,9 +14,9 @@
 | [`legacy-refactoring`](./legacy-refactoring/legacy-refactoring.md) | 遺留系統重構方法論：先審查後修改兩階段流程、行為保持鐵律、characterization test 先行、SQL 參數化、疑似死碼標記、安全邊界防護 | 重構、修改、或分析任何遺留專案程式碼時 |
 
 
-## Remote Control 設置
+## Multi-Agent
 
-[`remote-control/`](./remote-control/) 提供 Claude Code 自主執行任務所需的權限邊界與協作流程。任務在邊界內自動執行，觸及邊界時暫停並請求使用者確認。
+[`multi-agent/`](./multi-agent/) 提供 Claude Code 自主執行任務所需的權限邊界與協作流程。任務在邊界內自動執行，觸及邊界時暫停並請求使用者確認。
 
 邊界控管分為兩層：
 
@@ -26,7 +26,7 @@
 ### 目錄結構
 
 ```
-remote-control/
+multi-agent/
 ├── boundaries.toml              # 邊界設定範本（不含真實主機）
 ├── claude-global/               # 安裝至 ~/.claude 的內容
 │   ├── install.py               # 安裝程式
@@ -48,7 +48,7 @@ remote-control/
 
 1. 執行安裝程式：
    ```powershell
-   cd remote-control/claude-global
+   cd multi-agent/claude-global
    uv run --no-project --python 3.12 install.py
    ```
 2. 於 `~/.claude/boundaries.toml` 的 `[network]` 區段設定需禁止或詢問的主機。正式環境位址僅應寫入此檔，不應寫入 repo 內的 `boundaries.toml`，以免進入版本控制。
@@ -107,11 +107,11 @@ allow 規則的適用限制：
 ### 測試
 
 ```powershell
-cd remote-control/claude-global
+cd multi-agent/claude-global
 uv run --no-project --python 3.12 --with pytest pytest tests -q
 ```
 
-測試以範本 `remote-control/boundaries.toml` 為設定，不受個人邊界設定影響。
+測試以範本 `multi-agent/boundaries.toml` 為設定，不受個人邊界設定影響。
 
 驗證單一指令在現行設定下的判定結果：
 
